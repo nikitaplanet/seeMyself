@@ -356,6 +356,7 @@ function ZiweiChartPanel({
                 heading="提供給 AI 的提示詞"
                 description="複製後可貼到 ChatGPT、Claude 等，請它依這份紫微本命盤做解讀。內容含出生資料。"
                 text={buildZiweiAiPrompt(natal)}
+                dataText={buildZiweiAiPrompt(natal, { includeTask: false })}
             />
         </div>
     );

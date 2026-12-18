@@ -5560,9 +5560,29 @@ export function buildAstroSynastryAiPrompt(
     a: AstroPartner,
     b: AstroPartner,
     syn: AstroSynastry,
+    opts: { includeTask?: boolean } = {},
 ): string {
-    const fit = astroFit(syn);
     const w = weighSynastry(a.chart, b.chart, syn);
+    const charts = `## 兩人星盤
+${chartBlock(a)}
+
+${chartBlock(b)}`;
+    if (opts.includeTask === false) {
+        // The cross-chart contacts only appear inside the per-section scaffolding of the full
+        // prompt, so the data-only version lists them once, flat, strongest first.
+        const contacts =
+            [...w.contacts]
+                .sort((x, y) => y.score - x.score)
+                .map((c) => `- ${contactLabel(c, a, b)}｜權重 ${c.score}`)
+                .join('\n') || '- （無）';
+        return `西洋占星雙人比對盤（synastry）資料
+
+${charts}
+
+## 跨盤接觸（權重 1–100，由高到低）
+${contacts}`;
+    }
+    const fit = astroFit(syn);
     const unknown = [a, b].filter((p) => p.chart.timeUnknown).map((p) => p.name);
     const timeRule =
         unknown.length > 0
@@ -5624,10 +5644,7 @@ ${sections}
 
 ${extras}
 
-## 兩人星盤
-${chartBlock(a)}
-
-${chartBlock(b)}
+${charts}
 
 ## 輸出格式
 直接輸出一篇可以閱讀的繁體中文文章，不要輸出程式碼區塊、資料格式（鍵值、陣列、大括號）或任何英文欄位名稱。依序寫上面十一個板塊，每個板塊的寫法：

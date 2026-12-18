@@ -1110,7 +1110,12 @@ function chartBlock(p: BaziPartner): string {
 - 喜神 ${c.xiShen}；用神 ${c.yongShen}；忌神 ${c.jiShen}`;
 }
 
-export function buildBaziSynastryAiPrompt(a: BaziPartner, b: BaziPartner, syn: BaziSynastry): string {
+export function buildBaziSynastryAiPrompt(
+  a: BaziPartner,
+  b: BaziPartner,
+  syn: BaziSynastry,
+  opts: { includeTask?: boolean } = {},
+): string {
   const pairs =
     syn.branchPairs
       .map((p) => {
@@ -1128,6 +1133,22 @@ export function buildBaziSynastryAiPrompt(a: BaziPartner, b: BaziPartner, syn: B
     .filter(Boolean)
     .join('；') || '無明顯喜用互補';
 
+  const data = `## 兩人命盤
+${chartBlock(a)}
+
+${chartBlock(b)}
+
+## 合盤摘要
+- 日主：${syn.dayGanA} × ${syn.dayGanB}；對${a.name}而言${b.name}是「${syn.tenGodBForA}」，對${b.name}而言${a.name}是「${syn.tenGodAForB}」
+- 日支（夫妻宮）：${dayRel}
+- 喜用互補：${helps}
+- 兩盤合成的三合局：${syn.sanHe.map((wx) => `${wx}局`).join('、') || '無'}
+${pairs}`;
+
+  if (opts.includeTask === false) {
+    return `八字雙人合盤資料\n\n${data}`;
+  }
+
   return `請依下列兩人的八字命盤，用繁體中文（台灣用語）做合盤（合婚）解讀。
 
 解讀原則：
@@ -1139,17 +1160,7 @@ export function buildBaziSynastryAiPrompt(a: BaziPartner, b: BaziPartner, syn: B
 - 這是命盤結構說明，不是合不合的判決；請給可實踐的相處建議，避免恐嚇或保證。
 - 每個論點都要扣回這兩人的實際干支，避免放在任何一對都通用的句子。
 
-## 兩人命盤
-${chartBlock(a)}
-
-${chartBlock(b)}
-
-## 合盤摘要
-- 日主：${syn.dayGanA} × ${syn.dayGanB}；對${a.name}而言${b.name}是「${syn.tenGodBForA}」，對${b.name}而言${a.name}是「${syn.tenGodAForB}」
-- 日支（夫妻宮）：${dayRel}
-- 喜用互補：${helps}
-- 兩盤合成的三合局：${syn.sanHe.map((wx) => `${wx}局`).join('、') || '無'}
-${pairs}
+${data}
 
 ## 請依序回答
 1. 總覽：兩人日主組合的特色（用天干意象說明，例如大樹與燭火）。

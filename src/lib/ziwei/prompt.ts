@@ -29,7 +29,10 @@ function palaceBlock(palace: ZiweiPalace): string {
   return lines.filter((x): x is string => x !== null).join('\n');
 }
 
-export function buildZiweiAiPrompt(chart: ZiweiChart): string {
+export function buildZiweiAiPrompt(
+  chart: ZiweiChart,
+  opts: { includeTask?: boolean } = {},
+): string {
   const ordered = PALACE_ORDER.map(name =>
     chart.palaces.find(p => p.name === name),
   ).filter((p): p is ZiweiPalace => p !== undefined);
@@ -38,14 +41,7 @@ export function buildZiweiAiPrompt(chart: ZiweiChart): string {
       ? chart.mutagens.map(m => `${m.star}化${m.mutagen}`).join('、')
       : '（無）';
 
-  return `請依下列紫微斗數本命盤資料，用繁體中文做解讀。
-
-排盤說明：
-- 派別為通行版本（三合派），宮名用「交友宮／事業宮」，亮度「得」寫作「地」、「不」寫作「陷」。
-- 以命宮、身宮、十四主星亮度與生年四化為主軸，再看十二宮與大限。
-- 這是命盤結構說明，不是必然命運；請給可對照生活的觀察，避免恐嚇或保證。
-
-## 盤頭
+  const data = `## 盤頭
 - 陽曆：${chart.solarDateLabel}
 - 農曆：${chart.lunarDateLabel}
 - 干支：${chart.chineseDateLabel}
@@ -56,7 +52,24 @@ export function buildZiweiAiPrompt(chart: ZiweiChart): string {
 - 生年四化：${mutagens}
 
 ## 十二宮
-${ordered.map(palaceBlock).join('\n\n')}
+${ordered.map(palaceBlock).join('\n\n')}`;
+
+  if (opts.includeTask === false) {
+    return `紫微斗數本命盤資料
+
+- 排盤：通行版本（三合派），宮名用「交友宮／事業宮」，亮度「得」寫作「地」、「不」寫作「陷」。
+
+${data}`;
+  }
+
+  return `請依下列紫微斗數本命盤資料，用繁體中文做解讀。
+
+排盤說明：
+- 派別為通行版本（三合派），宮名用「交友宮／事業宮」，亮度「得」寫作「地」、「不」寫作「陷」。
+- 以命宮、身宮、十四主星亮度與生年四化為主軸，再看十二宮與大限。
+- 這是命盤結構說明，不是必然命運；請給可對照生活的觀察，避免恐嚇或保證。
+
+${data}
 
 請先用兩三句話總覽命宮格局與四化，再依下列十一個主題各寫一段，每段都要有：一句 20 字內的金句、兩小段解析（每段 80 字內）、一個具體的生活場景（60 字內）、一條做得到的建議（50 字內）：
 1. 個性與日常特色（命宮主星、身宮落宮）

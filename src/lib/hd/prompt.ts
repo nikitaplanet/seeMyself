@@ -31,7 +31,7 @@ export function buildHdAiPrompt(input: {
   result: ChartResult;
   timeUnknown: boolean;
   placeLabel: string | null;
-}): string {
+}, opts: { includeTask?: boolean } = {}): string {
   const chart = input.result;
   const [pSun, pEarth, dSun, dEarth] = chart.cross.gates;
   const defined = CENTER_ORDER.filter(c => chart.definedCenters.includes(c));
@@ -51,15 +51,7 @@ export function buildHdAiPrompt(input: {
           )
           .join('\n');
 
-  return `請依下列人類圖（Human Design）排盤資料，用繁體中文做解讀。
-
-解讀原則：
-- 以類型、策略、內在權威、人生角色為主軸，再補充已定義中心、通道與閘門。
-- 個性側（黑／出生）描述意識與性格；設計側（紅）描述身體與潛意識。
-- 這是能量結構說明，不是宿命預言；請給可實踐的觀察與建議，避免恐嚇或保證。
-- 用詞與人類圖體系一致（例如投射者、薦骨權威、人生角色 3/5）。
-
-## 出生資料
+  const data = `## 出生資料
 - 當地時間：${input.input.date} ${time}
 - 時區：${place}${input.input.timezone}
 - 交點模式：${chart.meta.nodeMode === 'mean' ? '平交點' : '真交點'}
@@ -83,7 +75,21 @@ ${channels}
 ${sideLines(chart.activations, 'personality')}
 
 ## ${SIDE_NAMES_ZH.design}側啟動
-${sideLines(chart.activations, 'design')}
+${sideLines(chart.activations, 'design')}`;
+
+  if (opts.includeTask === false) {
+    return `人類圖（Human Design）排盤資料\n\n${data}`;
+  }
+
+  return `請依下列人類圖（Human Design）排盤資料，用繁體中文做解讀。
+
+解讀原則：
+- 以類型、策略、內在權威、人生角色為主軸，再補充已定義中心、通道與閘門。
+- 個性側（黑／出生）描述意識與性格；設計側（紅）描述身體與潛意識。
+- 這是能量結構說明，不是宿命預言；請給可實踐的觀察與建議，避免恐嚇或保證。
+- 用詞與人類圖體系一致（例如投射者、薦骨權威、人生角色 3/5）。
+
+${data}
 
 請先給一段總覽，再依下列主題分段說明。每個主題先用一句話（20 字內）點出核心，再寫兩小段解析、一個具體的生活場景與一條做得到的建議；人類圖名詞請用白話解釋、把依據放在句末括號，前面寫過的特質不要換句話重複，要轉成該主題自己的場景：
 1. 個性與日常特色（類型、人生角色的意識爻、定義型態）

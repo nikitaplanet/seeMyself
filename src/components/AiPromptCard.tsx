@@ -12,18 +12,24 @@ export function AiPromptCard({
   heading,
   description,
   text,
+  dataText,
 }: {
   heading: string;
   description: string;
+  /** Full prompt: the ask, rules and output format plus the chart data. */
   text: string;
+  /** Chart data only, without the ask. */
+  dataText: string;
 }) {
   const headingId = useId();
   const areaRef = useRef<HTMLTextAreaElement>(null);
   const [copied, setCopied] = useState(false);
+  const [includeTask, setIncludeTask] = useState(true);
+  const current = includeTask ? text : dataText;
 
   async function copy(): Promise<boolean> {
     try {
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(current);
       setCopied(true);
     } catch {
       const el = areaRef.current;
@@ -59,16 +65,34 @@ export function AiPromptCard({
           onClick={() => void copy()}
           className="btn-primary cursor-pointer shrink-0 px-4 py-2 text-sm"
         >
-          {copied ? '已複製' : '複製提示詞'}
+          {copied ? '已複製' : includeTask ? '複製提示詞' : '複製資料'}
         </button>
       </div>
+      <div className="flex flex-col gap-1">
+        <label className="inline-flex w-fit cursor-pointer items-center gap-1.5 text-sm">
+          <input
+            type="checkbox"
+            checked={includeTask}
+            onChange={e => {
+              setIncludeTask(e.target.checked);
+              setCopied(false);
+            }}
+          />
+          包含題目
+        </label>
+        <p className="text-sm text-muted">
+          {includeTask
+            ? '含解讀題目與寫作要求，貼上後 AI 會直接開始解讀。'
+            : '只複製命盤資料，不含解讀題目。'}
+        </p>
+      </div>
       <p className="sr-only" aria-live="polite">
-        {copied ? '提示詞已複製到剪貼簿' : ''}
+        {copied ? (includeTask ? '提示詞已複製到剪貼簿' : '資料已複製到剪貼簿') : ''}
       </p>
       <textarea
         ref={areaRef}
         readOnly
-        value={text}
+        value={current}
         rows={16}
         spellCheck={false}
         aria-label={heading}
@@ -76,7 +100,7 @@ export function AiPromptCard({
       />
       <div className="flex flex-col gap-2">
         <p className="text-sm text-muted">
-          複製後開啟新分頁，再於對話框貼上提示詞。
+          複製後開啟新分頁，再於對話框貼上{includeTask ? '提示詞' : '資料'}。
         </p>
         <div className="flex flex-wrap gap-2">
           {AI_CHATS.map(chat => (
@@ -84,7 +108,7 @@ export function AiPromptCard({
               key={chat.name}
               type="button"
               onClick={() => copyAndOpen(chat.href)}
-              aria-label={`複製提示詞並開啟 ${chat.name}（新分頁）`}
+              aria-label={`複製${includeTask ? '提示詞' : '資料'}並開啟 ${chat.name}（新分頁）`}
               className="btn-secondary cursor-pointer gap-1.5 px-4 py-2 text-sm"
             >
               {chat.name}

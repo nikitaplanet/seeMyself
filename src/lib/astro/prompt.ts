@@ -10,7 +10,11 @@ function pos(p: AstroZodiacPos): string {
     return `${p.signName} ${formatDegMin(p.degree, p.minute)}`;
 }
 
-export function buildAstroAiPrompt(chart: AstroChart): string {
+/** `includeTask: false` returns only the chart data, without the ask, rules and output format. */
+export function buildAstroAiPrompt(
+    chart: AstroChart,
+    opts: { includeTask?: boolean } = {},
+): string {
     const bodies = chart.bodies
         .map((b) => {
             const house = b.house !== null ? `，第 ${b.house} 宮` : '';
@@ -30,6 +34,33 @@ export function buildAstroAiPrompt(chart: AstroChart): string {
                     `- ${BODY_NAMES[a.a]} ${a.name} ${BODY_NAMES[a.b]}（容許度 ${a.orb.toFixed(1)}°）`,
             )
             .join('\n') || '- 無主要相位';
+
+    const data = (timeNote: string) => `## 基本資料
+- 出生時刻（UTC）：${chart.utc}
+- 出生地：${chart.placeName ?? '未提供'}
+- 北交點：${chart.nodeMode === 'mean' ? '平均交點' : '真實交點'}${timeNote}
+
+## 行星
+${bodies}
+
+## 軸點
+${angles}
+
+## 宮位
+${houses}
+
+## 主要相位
+${aspects}`;
+
+    if (opts.includeTask === false) {
+        return `西洋占星本命盤資料（回歸黃道）
+
+${data(
+    chart.timeUnknown
+        ? '\n- 出生時間不確定：行星以當地 12:00 推算，月亮可能偏差約 ±7°（星座也可能不同），沒有上升、天頂與宮位。'
+        : '',
+)}`;
+    }
 
     const w = weighNatal(chart);
     const weighted = NATAL_SECTIONS.map((s, i) => {
@@ -66,20 +97,5 @@ export function buildAstroAiPrompt(chart: AstroChart): string {
 ## 權重最高的配置（依板塊）
 ${weighted}
 
-## 基本資料
-- 出生時刻（UTC）：${chart.utc}
-- 出生地：${chart.placeName ?? '未提供'}
-- 北交點：${chart.nodeMode === 'mean' ? '平均交點' : '真實交點'}
-
-## 行星
-${bodies}
-
-## 軸點
-${angles}
-
-## 宮位
-${houses}
-
-## 主要相位
-${aspects}`;
+${data('')}`;
 }
