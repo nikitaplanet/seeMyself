@@ -3,13 +3,18 @@ import { describeConfig, NATAL_SECTIONS, weighNatal } from './natalWeight';
 import type { AstroChart, AstroZodiacPos } from './types';
 
 // AI prompt for the 個人本命盤 report (星盤開發準則 §4): eleven sections, weighted top
-// configurations per section, context chaining, de-jargon and strict JSON output.
+// configurations per section, context chaining, de-jargon and a readable article as output (the prompt is pasted into a chat
+// AI by the user, so it must not ask for JSON).
 
 function pos(p: AstroZodiacPos): string {
     return `${p.signName} ${formatDegMin(p.degree, p.minute)}`;
 }
 
-export function buildAstroAiPrompt(chart: AstroChart): string {
+/** `includeTask: false` returns only the chart data, without the ask, rules and output format. */
+export function buildAstroAiPrompt(
+    chart: AstroChart,
+    opts: { includeTask?: boolean } = {},
+): string {
     const bodies = chart.bodies
         .map((b) => {
             const house = b.house !== null ? `，第 ${b.house} 宮` : '';
@@ -30,10 +35,37 @@ export function buildAstroAiPrompt(chart: AstroChart): string {
             )
             .join('\n') || '- 無主要相位';
 
+    const data = (timeNote: string) => `## 基本資料
+- 出生時刻（UTC）：${chart.utc}
+- 出生地：${chart.placeName ?? '未提供'}
+- 北交點：${chart.nodeMode === 'mean' ? '平均交點' : '真實交點'}${timeNote}
+
+## 行星
+${bodies}
+
+## 軸點
+${angles}
+
+## 宮位
+${houses}
+
+## 主要相位
+${aspects}`;
+
+    if (opts.includeTask === false) {
+        return `西洋占星本命盤資料（回歸黃道）
+
+${data(
+    chart.timeUnknown
+        ? '\n- 出生時間不確定：行星以當地 12:00 推算，月亮可能偏差約 ±7°（星座也可能不同），沒有上升、天頂與宮位。'
+        : '',
+)}`;
+    }
+
     const w = weighNatal(chart);
     const weighted = NATAL_SECTIONS.map((s, i) => {
         const rows = w.sections[s.id].map((c) => `  - [${c.weight}] ${describeConfig(c)}`);
-        return `${i + 1}. ${s.title}（${s.id}）\n${rows.join('\n') || '  - （無高權重配置）'}`;
+        return `${i + 1}. ${s.title}\n${rows.join('\n') || '  - （無高權重配置）'}`;
     }).join('\n');
 
     const caveat = chart.timeUnknown
@@ -54,34 +86,16 @@ export function buildAstroAiPrompt(chart: AstroChart): string {
 - 這是性格傾向的說明，不是必然命運；避免恐嚇或保證。${caveat}
 
 ## 輸出格式
-只輸出一個 JSON 陣列，依序包含 ${NATAL_SECTIONS.length} 個物件，不要加任何其他文字或 Markdown。每個物件的欄位：
-{
-  "section_id": "${NATAL_SECTIONS[0].id}",
-  "section_title": "${NATAL_SECTIONS[0].title}",
-  "hook_quote": "一句點出這個板塊核心的金句（限 20 字內）",
-  "core_insight": "主體深度解析，2 個短段落，以 \\n 分隔，每段不超過 80 字",
-  "key_dynamic": "具體的生活場景描述（限 60 字內）",
-  "actionable_advice": "一條具體可行的建議（限 50 字內）"
-}
-section_id 依序為：${NATAL_SECTIONS.map((s) => s.id).join('、')}。
+直接輸出一篇可以閱讀的繁體中文文章，不要輸出程式碼區塊、資料格式（鍵值、陣列、大括號）或任何英文欄位名稱。依序寫 ${NATAL_SECTIONS.length} 個板塊，每個板塊的寫法：
+- 先用板塊名稱當小標題（例如「## ${NATAL_SECTIONS[0].title}」）。
+- 金句：一句點出這個板塊核心的話（限 20 字內），獨立一行。
+- 解析：主體深度解析，2 個短段落，每段不超過 80 字。
+- 生活場景：具體的生活場景描述（限 60 字內）。
+- 建議：一條具體可行的建議（限 50 字內）。
+「金句」「解析」「生活場景」「建議」請當成每個板塊內的小標示，讓讀者一眼看得出段落。
 
 ## 權重最高的配置（依板塊）
 ${weighted}
 
-## 基本資料
-- 出生時刻（UTC）：${chart.utc}
-- 出生地：${chart.placeName ?? '未提供'}
-- 北交點：${chart.nodeMode === 'mean' ? '平均交點' : '真實交點'}
-
-## 行星
-${bodies}
-
-## 軸點
-${angles}
-
-## 宮位
-${houses}
-
-## 主要相位
-${aspects}`;
+${data('')}`;
 }

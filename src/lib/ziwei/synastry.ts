@@ -1088,6 +1088,7 @@ export function buildZiweiSynastryAiPrompt(
   a: ZiweiPartner,
   b: ZiweiPartner,
   syn: ZiweiSynastry,
+  opts: { includeTask?: boolean } = {},
 ): string {
   const fit = ziweiFit(syn);
   const flights =
@@ -1122,6 +1123,24 @@ export function buildZiweiSynastryAiPrompt(
     : `- 語氣：溫暖、鼓勵、優點先行，讓讀的人感到被欣賞、對這段關係有希望。每一段先寫這組合珍貴的地方（彼此給了對方什麼、一個具體溫暖的生活畫面），再用較短、柔和的方式寫成長點，並附上可以試試的小方法（例如「可以試試…」「當…時，…就能變成你們的優勢」）。優點與挑戰的份量大約 2:1。
 - 化忌請先解讀為在乎與緣分，再談需要留意的地方；化祿、化權、化科寫出它帶來的具體好處。盡量用柔和但誠實的說法，避免「耗」「依賴」「壓力」「委屈」「理所當然」這類刺耳的字眼。`;
 
+  const data = `## 兩人命盤
+${chartBlock(a)}
+
+${chartBlock(b)}
+
+## 命宮對照
+${overlay || '- （無）'}
+
+## 四化互飛
+${flights}
+
+## 兩人重點宮位
+${focus}`;
+
+  if (opts.includeTask === false) {
+    return `紫微斗數雙人合盤資料（通行版本／三合派）\n\n${data}`;
+  }
+
   return `請依下列兩人的紫微斗數本命盤，用繁體中文做雙人合盤解讀。
 
 解讀原則：
@@ -1135,19 +1154,7 @@ ${tone}
 - 內文用白話，不要直接丟術語；星曜與宮位的依據放在句尾的全形括號裡，例如（${a.name}的武曲化祿落在${b.name}的財帛宮）。
 - 這是命盤結構說明，不是關係好壞的判決；請給可實踐的相處建議，避免恐嚇或保證。
 
-## 兩人命盤
-${chartBlock(a)}
-
-${chartBlock(b)}
-
-## 命宮對照
-${overlay || '- （無）'}
-
-## 四化互飛
-${flights}
-
-## 兩人重點宮位
-${focus}
+${data}
 
 請依下列結構回答：
 1. 總覽：兩人的性格組合與這段關係的基本樣貌${fit.difficult ? '，並坦白說明這組盤辛苦在哪裡' : '，先寫最珍貴的地方'}。

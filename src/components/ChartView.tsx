@@ -187,6 +187,15 @@ export function ChartView() {
                             timeUnknown: stored.timeUnknown,
                             placeLabel: stored.placeLabel,
                         })}
+                        dataText={buildHdAiPrompt(
+                            {
+                                input: stored.input,
+                                result: stored.result,
+                                timeUnknown: stored.timeUnknown,
+                                placeLabel: stored.placeLabel,
+                            },
+                            { includeTask: false },
+                        )}
                     />
                 </div>
             )}

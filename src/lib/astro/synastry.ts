@@ -5560,16 +5560,36 @@ export function buildAstroSynastryAiPrompt(
     a: AstroPartner,
     b: AstroPartner,
     syn: AstroSynastry,
+    opts: { includeTask?: boolean } = {},
 ): string {
-    const fit = astroFit(syn);
     const w = weighSynastry(a.chart, b.chart, syn);
+    const charts = `## 兩人星盤
+${chartBlock(a)}
+
+${chartBlock(b)}`;
+    if (opts.includeTask === false) {
+        // The cross-chart contacts only appear inside the per-section scaffolding of the full
+        // prompt, so the data-only version lists them once, flat, strongest first.
+        const contacts =
+            [...w.contacts]
+                .sort((x, y) => y.score - x.score)
+                .map((c) => `- ${contactLabel(c, a, b)}｜權重 ${c.score}`)
+                .join('\n') || '- （無）';
+        return `西洋占星雙人比對盤（synastry）資料
+
+${charts}
+
+## 跨盤接觸（權重 1–100，由高到低）
+${contacts}`;
+    }
+    const fit = astroFit(syn);
     const unknown = [a, b].filter((p) => p.chart.timeUnknown).map((p) => p.name);
     const timeRule =
         unknown.length > 0
             ? `\n- ${unknown.join('、')}的出生時間不確定：上升、四軸點與宮位不可用（已從資料中移除），月亮星座可能有誤差，涉及月亮的推論請標示為「可能」。`
             : '';
     const tone = fit.difficult
-        ? `- 語氣：這組合盤被判定為明顯偏難（太陽、月亮、金星、火星與上升之間張力 ${fit.coreTense} 組、和諧 ${fit.coreSoft} 組${fit.saturnHard > 0 ? `，土星緊張接觸 ${fit.saturnHard} 組` : ''}，日月、金火、月金之間沒有順向連結）。請誠實、尊重地說明兩人確實比較不合：只在「兩人需磨合的地方」的 core_insight 開頭先坦白說明，挑戰的篇幅可以多於優點，並給具體可行的做法；其他板塊仍要指出兩人之間真實且值得珍惜的部分，不要硬湊正面。`
+        ? `- 語氣：這組合盤被判定為明顯偏難（太陽、月亮、金星、火星與上升之間張力 ${fit.coreTense} 組、和諧 ${fit.coreSoft} 組${fit.saturnHard > 0 ? `，土星緊張接觸 ${fit.saturnHard} 組` : ''}，日月、金火、月金之間沒有順向連結）。請誠實、尊重地說明兩人確實比較不合：只在「兩人需磨合的地方」的解析開頭先坦白說明，挑戰的篇幅可以多於優點，並給具體可行的做法；其他板塊仍要指出兩人之間真實且值得珍惜的部分，不要硬湊正面。`
         : '- 語氣：以優點為主，優點與挑戰的篇幅大約 2:1；挑戰要寫成成長點，並附上一個可以實際做的小建議。避免嚴厲字眼（例如「衝突的熱點」「爆發」「情緒勒索」）。只有當資料明顯顯示兩人不合時才坦白說明，這組資料沒有被判定為不合。';
     const axis = w.axis
         .map(
@@ -5577,7 +5597,7 @@ export function buildAstroSynastryAiPrompt(
                 `- ${THEMES[t.id].label}（權重合計 ${t.score}）：亮點面是「${THEMES[t.id].light}」，磨合面是「${THEMES[t.id].shadow}」`,
         )
         .join('\n');
-    const persona = `### 1. ${PERSONA_TITLE}（section_id: ${PERSONA_ID}）
+    const persona = `### 1. ${PERSONA_TITLE}
 取材：兩人的太陽與上升（星座、元素、模式）、太陽與上升之間的跨盤相位、兩張盤的元素分布，以及落入對方第 1 宮的行星。寫兩個個性放在一起的互動：誰帶頭、誰穩住，步調與能量合不合，各自覺得對方哪裡新鮮、哪裡累人，以及旁人眼中的這一對。出生時間不確定的人沒有上升與宮位，請直接說明並略過。
 ${personaBasis(makeCtx(a, b, syn))
     .map((l) => `- ${l}`)
@@ -5588,7 +5608,7 @@ ${personaBasis(makeCtx(a, b, syn))
             list.length > 0
                 ? list.map((c) => `- ${contactLabel(c, a, b)}｜權重 ${c.score}`).join('\n')
                 : '- （沒有足夠權重的接觸，請依互動主軸與整體盤面推論，並說明依據較少）';
-        return `### ${i + 2}. ${SECTION_TITLES[id]}（section_id: ${id}）\n取材：${SECTION_FOCUS[id]}\n${rows}`;
+        return `### ${i + 2}. ${SECTION_TITLES[id]}\n取材：${SECTION_FOCUS[id]}\n${rows}`;
     }).join('\n\n');
     const extras = EXTRA_ORDER.map((id, i) => {
         const list = w.extras[id].slice(0, MAX_PER_SECTION);
@@ -5596,16 +5616,8 @@ ${personaBasis(makeCtx(a, b, syn))
             list.length > 0
                 ? list.map((c) => `- ${contactLabel(c, a, b)}｜權重 ${c.score}`).join('\n')
                 : '- （沒有符合的接觸，請直接說明這一塊沒有明顯的牽動，不要硬湊）';
-        return `### ${i + 2 + SECTION_ORDER.length}. ${EXTRA_TITLES[id]}（section_id: ${id}）\n取材：${EXTRA_FOCUS[id]}\n${rows}`;
+        return `### ${i + 2 + SECTION_ORDER.length}. ${EXTRA_TITLES[id]}\n取材：${EXTRA_FOCUS[id]}\n${rows}`;
     }).join('\n\n');
-    const example = [
-        `  {"section_id": "${PERSONA_ID}", "section_title": "${PERSONA_TITLE}", "hook_quote": "…", "core_insight": "第一段\\n第二段\\n第三段", "key_dynamic": "場景一\\n場景二", "actionable_advice": "…"}`,
-        ...[...SECTION_ORDER, ...EXTRA_ORDER].map(
-            (id) =>
-                `  {"section_id": "${id}", "section_title": "${TITLES[id]}", "hook_quote": "…", "core_insight": "第一段\\n第二段", "key_dynamic": "…", "actionable_advice": "…"}`,
-        ),
-    ].join(',\n');
-
     return `請依下列兩人的西洋占星本命盤與比對盤（synastry）資料，用台灣繁體中文寫一份雙人合盤解析。資料已經過權重計算（每個跨盤接觸 1–100 分），每個板塊只列出分配給它的高權重接觸，請以這些為主要依據。第 7 到 11 個板塊是從另一個角度重讀同一批接觸，同一個接觸可能再次出現，請只寫該板塊主題的面向。
 
 ## 寫作規則
@@ -5632,22 +5644,15 @@ ${sections}
 
 ${extras}
 
-## 兩人星盤
-${chartBlock(a)}
-
-${chartBlock(b)}
+${charts}
 
 ## 輸出格式
-只輸出一個 JSON 陣列，依序包含上面十一個板塊，不要加任何其他文字或 Markdown。每個物件的欄位：
-- section_id：照上面給的 id。
-- section_title：照上面給的標題。
-- hook_quote：一句點破這兩人關係核心的金句，20 字以內，要專屬這兩人，不要放之四海皆準。
-- core_insight：主體解析，2 個短段落，用 \\n 分隔，每段 80 字以內。
-- key_dynamic：具體相處場景（兩人最容易在什麼時刻感到心靈相通，或何時會築起防備），60 字以內。
-- actionable_advice：一條給兩人的具體相處建議，50 字以內。
-「${PERSONA_TITLE}」可以寫得深一點：core_insight 寫 3 個短段落（每段 80 字以內），key_dynamic 寫 2 個場景（用 \\n 分隔，每個 60 字以內），其餘欄位相同。
-格式範例：
-[
-${example}
-]`;
+直接輸出一篇可以閱讀的繁體中文文章，不要輸出程式碼區塊、資料格式（鍵值、陣列、大括號）或任何英文欄位名稱。依序寫上面十一個板塊，每個板塊的寫法：
+- 先用板塊標題當小標題（例如「## ${PERSONA_TITLE}」），標題照上面給的寫。
+- 金句：一句點破這兩人關係核心的話，20 字以內，獨立一行，要專屬這兩人，不要放之四海皆準。
+- 解析：主體解析，2 個短段落，每段 80 字以內。
+- 相處場景：具體相處場景（兩人最容易在什麼時刻感到心靈相通，或何時會築起防備），60 字以內。
+- 建議：一條給兩人的具體相處建議，50 字以內。
+「金句」「解析」「相處場景」「建議」請當成每個板塊內的小標示，讓讀者一眼看得出段落。
+「${PERSONA_TITLE}」可以寫得深一點：解析寫 3 個短段落（每段 80 字以內），相處場景寫 2 個場景（每個 60 字以內），其餘相同。`;
 }

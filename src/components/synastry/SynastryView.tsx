@@ -331,6 +331,12 @@ function HdTab({ a, b }: { a: SynastryPerson; b: SynastryPerson }) {
                     { ...pb, timeUnknown: b.timeUnknown },
                     syn,
                 )}
+                dataText={buildHdSynastryAiPrompt(
+                    { ...pa, timeUnknown: a.timeUnknown },
+                    { ...pb, timeUnknown: b.timeUnknown },
+                    syn,
+                    { includeTask: false },
+                )}
             />
         </div>
     );
@@ -614,6 +620,7 @@ function ZiweiPanel({
                 heading="提供給 AI 的提示詞"
                 description="複製後可貼到 ChatGPT、Claude 等，請它依兩人的紫微斗數命盤做合盤解讀。內容含兩人的出生資料。"
                 text={buildZiweiSynastryAiPrompt(pa, pb, syn)}
+                dataText={buildZiweiSynastryAiPrompt(pa, pb, syn, { includeTask: false })}
             />
         </div>
     );
@@ -775,6 +782,7 @@ function BaziPanel({
                 heading="提供給 AI 的提示詞"
                 description="複製後可貼到 ChatGPT、Claude 等，請它依兩人的八字做合盤解讀。內容含兩人的出生資料。"
                 text={buildBaziSynastryAiPrompt(pa, pb, syn)}
+                dataText={buildBaziSynastryAiPrompt(pa, pb, syn, { includeTask: false })}
             />
         </div>
     );
@@ -888,6 +896,7 @@ function AstroPanel({
                 heading="提供給 AI 的提示詞"
                 description="複製後可貼到 ChatGPT、Claude 等，請它依兩人的星盤做比對解讀。內容含兩人的出生資料。"
                 text={buildAstroSynastryAiPrompt(pa, pb, syn)}
+                dataText={buildAstroSynastryAiPrompt(pa, pb, syn, { includeTask: false })}
             />
         </div>
     );

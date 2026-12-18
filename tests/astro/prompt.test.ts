@@ -39,14 +39,17 @@ describe('buildAstroAiPrompt', () => {
         expect(text).toContain('## 權重最高的配置（依板塊）');
         expect(text).toMatch(/- \[\d+\] 上升 處女/);
         expect(text).toContain('依序產出 11 個板塊');
-        expect(text).toContain('natal_battery');
+        expect(text).not.toContain('natal_battery');
         expect(text).toMatch(/- \[\d+\] 北交點 /);
     });
 
-    it('states chaining, de-jargon, no-concatenation and strict JSON rules', () => {
+    it('states chaining, de-jargon, no-concatenation and readable (non-JSON) output rules', () => {
         expect(text).toContain('上下文傳遞');
         expect(text).toContain('禁止條列式拼接');
         expect(text).toContain('去術語化');
+        expect(text).toContain('直接輸出一篇可以閱讀的繁體中文文章');
+        for (const k of ['金句：', '解析：', '生活場景：', '建議：']) expect(text).toContain(k);
+        expect(text).not.toContain('JSON');
         for (const k of [
             'section_id',
             'section_title',
@@ -55,7 +58,7 @@ describe('buildAstroAiPrompt', () => {
             'key_dynamic',
             'actionable_advice',
         ]) {
-            expect(text).toContain(`"${k}"`);
+            expect(text).not.toContain(k);
         }
         expect(text).toContain('限 20 字內');
         expect(text).toContain('每段不超過 80 字');

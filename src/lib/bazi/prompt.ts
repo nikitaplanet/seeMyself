@@ -1,6 +1,9 @@
 import type { BaziChart } from './types';
 
-export function buildBaziAiPrompt(chart: BaziChart): string {
+export function buildBaziAiPrompt(
+  chart: BaziChart,
+  opts: { includeTask?: boolean } = {},
+): string {
   const pillars = chart.pillars
     .map((p) => {
       const hidden = p.hidden.map((h) => `${h.gan}${h.tenGod}`).join('、') || '無';
@@ -15,13 +18,7 @@ export function buildBaziAiPrompt(chart: BaziChart): string {
     .join('\n');
   const wx = chart.wuXing.map((s) => `${s.wx}${s.percent}%（${s.stage}/${s.gods}）`).join('、');
 
-  return `請依下列八字命盤資料，用繁體中文做解讀。
-
-解讀原則：
-- 以日主、月令格局、身強身弱與用神為主軸，再看大運流年。
-- 這是命盤結構說明，不是必然命運；請給可對照生活的觀察，避免恐嚇或保證。
-
-## 盤頭
+  const data = `## 盤頭
 - 陽曆：${chart.solarLabel}
 - 農曆：${chart.lunarLabel}
 - ${chart.genderLabel}；陰陽：${chart.yinYang}；生肖：${chart.shengXiao}；星座：${chart.xingZuo}
@@ -46,7 +43,19 @@ ${chart.yongShenBody}
 喜神 ${chart.xiShen}；用神 ${chart.yongShen}；忌神 ${chart.jiShen}
 
 ## 大運
-${yun}
+${yun}`;
+
+  if (opts.includeTask === false) {
+    return `八字命盤資料\n\n${data}`;
+  }
+
+  return `請依下列八字命盤資料，用繁體中文做解讀。
+
+解讀原則：
+- 以日主、月令格局、身強身弱與用神為主軸，再看大運流年。
+- 這是命盤結構說明，不是必然命運；請給可對照生活的觀察，避免恐嚇或保證。
+
+${data}
 
 請先總覽日主與格局，再依序說明下列主題，最後補上「大運提醒」並給 3～5 條務實建議：
 1. 個性與日常特色（日主天干與強弱）

@@ -59,6 +59,7 @@ export function AstroView({
                 heading="提供給 AI 的提示詞"
                 description="複製後可貼到 ChatGPT、Claude 等，請它依這份本命星盤做解讀。內容含出生資料。"
                 text={buildAstroAiPrompt(chart)}
+                dataText={buildAstroAiPrompt(chart, { includeTask: false })}
             />
         </div>
     );
