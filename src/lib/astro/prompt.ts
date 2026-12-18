@@ -3,7 +3,8 @@ import { describeConfig, NATAL_SECTIONS, weighNatal } from './natalWeight';
 import type { AstroChart, AstroZodiacPos } from './types';
 
 // AI prompt for the 個人本命盤 report (星盤開發準則 §4): eleven sections, weighted top
-// configurations per section, context chaining, de-jargon and strict JSON output.
+// configurations per section, context chaining, de-jargon and a readable article as output (the prompt is pasted into a chat
+// AI by the user, so it must not ask for JSON).
 
 function pos(p: AstroZodiacPos): string {
     return `${p.signName} ${formatDegMin(p.degree, p.minute)}`;
@@ -33,7 +34,7 @@ export function buildAstroAiPrompt(chart: AstroChart): string {
     const w = weighNatal(chart);
     const weighted = NATAL_SECTIONS.map((s, i) => {
         const rows = w.sections[s.id].map((c) => `  - [${c.weight}] ${describeConfig(c)}`);
-        return `${i + 1}. ${s.title}（${s.id}）\n${rows.join('\n') || '  - （無高權重配置）'}`;
+        return `${i + 1}. ${s.title}\n${rows.join('\n') || '  - （無高權重配置）'}`;
     }).join('\n');
 
     const caveat = chart.timeUnknown
@@ -54,16 +55,13 @@ export function buildAstroAiPrompt(chart: AstroChart): string {
 - 這是性格傾向的說明，不是必然命運；避免恐嚇或保證。${caveat}
 
 ## 輸出格式
-只輸出一個 JSON 陣列，依序包含 ${NATAL_SECTIONS.length} 個物件，不要加任何其他文字或 Markdown。每個物件的欄位：
-{
-  "section_id": "${NATAL_SECTIONS[0].id}",
-  "section_title": "${NATAL_SECTIONS[0].title}",
-  "hook_quote": "一句點出這個板塊核心的金句（限 20 字內）",
-  "core_insight": "主體深度解析，2 個短段落，以 \\n 分隔，每段不超過 80 字",
-  "key_dynamic": "具體的生活場景描述（限 60 字內）",
-  "actionable_advice": "一條具體可行的建議（限 50 字內）"
-}
-section_id 依序為：${NATAL_SECTIONS.map((s) => s.id).join('、')}。
+直接輸出一篇可以閱讀的繁體中文文章，不要輸出程式碼區塊、資料格式（鍵值、陣列、大括號）或任何英文欄位名稱。依序寫 ${NATAL_SECTIONS.length} 個板塊，每個板塊的寫法：
+- 先用板塊名稱當小標題（例如「## ${NATAL_SECTIONS[0].title}」）。
+- 金句：一句點出這個板塊核心的話（限 20 字內），獨立一行。
+- 解析：主體深度解析，2 個短段落，每段不超過 80 字。
+- 生活場景：具體的生活場景描述（限 60 字內）。
+- 建議：一條具體可行的建議（限 50 字內）。
+「金句」「解析」「生活場景」「建議」請當成每個板塊內的小標示，讓讀者一眼看得出段落。
 
 ## 權重最高的配置（依板塊）
 ${weighted}

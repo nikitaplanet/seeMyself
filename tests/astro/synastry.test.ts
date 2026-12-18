@@ -765,34 +765,32 @@ describe('honest mode (fit signal)', () => {
 });
 
 describe('AI prompt', () => {
-    it('asks for 個性互動 and the ten sections as strict JSON, with the weighted data and 互動主軸', () => {
+    it('asks for 個性互動 and the ten sections as a readable article (not JSON), with the weighted data and 互動主軸', () => {
         const p = prompt(NORMAL);
         expect(p).not.toMatch(/undefined|NaN/);
         // 個性互動 comes first, with its own material and the longer format.
-        expect(p).toContain(`### 1. ${PERSONA_TITLE}（section_id: ${PERSONA_ID}）`);
-        expect(p.indexOf(`（section_id: ${PERSONA_ID}）`)).toBeLessThan(
-            p.indexOf(`（section_id: ${SECTION_ORDER[0]}）`),
+        expect(p).toContain(`### 1. ${PERSONA_TITLE}\n`);
+        expect(p.indexOf(`### 1. ${PERSONA_TITLE}\n`)).toBeLessThan(
+            p.indexOf(`### 2. ${SECTION_TITLES[SECTION_ORDER[0]]}\n`),
         );
-        expect(p).toContain(`"section_id": "${PERSONA_ID}"`);
         expect(p).toContain('小明的太陽金牛座（土象・固定）');
         expect(p).toContain('元素分布');
         expect(p).toContain('3 個短段落');
         expect(p).toContain('2 個場景');
         expect(p).toContain('十一個板塊');
-        for (const s of SECTION_ORDER) {
-            expect(p).toContain(s);
-            expect(p).toContain(SECTION_TITLES[s]);
-        }
-        for (const s of EXTRA_ORDER) {
-            expect(p).toContain(`"section_id": "${s}"`);
-            expect(p).toContain(EXTRA_TITLES[s]);
-        }
-        const order = [...SECTION_ORDER, ...EXTRA_ORDER].map((s) =>
-            p.indexOf(`（section_id: ${s}）`),
-        );
+        const order = [
+            ...SECTION_ORDER.map((s) => SECTION_TITLES[s]),
+            ...EXTRA_ORDER.map((s) => EXTRA_TITLES[s]),
+        ].map((title, i) => p.indexOf(`### ${i + 2}. ${title}\n`));
         expect(order.every((i) => i >= 0)).toBe(true);
         expect([...order].sort((x, y) => x - y)).toEqual(order);
+        expect(p).toContain('直接輸出一篇可以閱讀的繁體中文文章');
+        for (const k of ['金句：', '解析：', '相處場景：', '建議：']) expect(p).toContain(k);
+        expect(p).not.toContain('JSON');
         for (const k of [
+            PERSONA_ID,
+            ...SECTION_ORDER,
+            ...EXTRA_ORDER,
             'section_id',
             'section_title',
             'hook_quote',
@@ -800,7 +798,7 @@ describe('AI prompt', () => {
             'key_dynamic',
             'actionable_advice',
         ])
-            expect(p).toContain(k);
+            expect(p).not.toContain(k);
         expect(p).toContain('## 互動主軸');
         expect(p).toMatch(/權重 \d+/);
         expect(p).toContain('20 字以內');
