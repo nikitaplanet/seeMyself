@@ -22,6 +22,8 @@ declare module 'lunar-javascript' {
     getEightChar(): EightChar;
     toString(): string;
     getYear(): number;
+    /** 農曆年的地支（以正月初一為界）。 */
+    getYearZhi(): string;
     getMonth(): number;
     getDay(): number;
     getMonthInChinese(): string;

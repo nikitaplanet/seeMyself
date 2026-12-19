@@ -37,17 +37,24 @@ const serverSnapshot = (): string | null | undefined => undefined;
 
 // 姓名學 runs in the browser; its engine and the 康熙 dictionary are a separate chunk that is only
 // downloaded when the tab is first opened.
-const NamePersonalTab = dynamic(
-    () => import('./name/NameView').then((m) => m.NamePersonalTab),
-    {
-        ssr: false,
-        loading: () => (
-            <p className="rounded-md border border-border bg-surface px-4 py-6 text-muted">
-                正在載入姓名學字典…
-            </p>
-        ),
-    },
-);
+const NamePersonalTab = dynamic(() => import('./name/NameView').then((m) => m.NamePersonalTab), {
+    ssr: false,
+    loading: () => (
+        <p className="rounded-md border border-border bg-surface px-4 py-6 text-muted">
+            正在載入姓名學字典…
+        </p>
+    ),
+});
+
+// 易經卜卦同樣在瀏覽器端計算；64 卦的經文與曆法換算放在獨立的 chunk，打開分頁才下載。
+const IchingTab = dynamic(() => import('./iching/IchingView').then((m) => m.IchingTab), {
+    ssr: false,
+    loading: () => (
+        <p className="rounded-md border border-border bg-surface px-4 py-6 text-muted">
+            正在載入易經卜卦…
+        </p>
+    ),
+});
 
 export function ChartView() {
     const raw = useSyncExternalStore<string | null | undefined>(
@@ -58,9 +65,9 @@ export function ChartView() {
     const stored = useMemo(() => (raw === undefined ? undefined : parseStoredChart(raw)), [raw]);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const [tab, setTab] = useState<'hd' | 'ziwei' | 'bazi' | 'astro' | 'name' | 'lifenum'>(
-        'hd',
-    );
+    const [tab, setTab] = useState<
+        'hd' | 'ziwei' | 'bazi' | 'astro' | 'name' | 'lifenum' | 'iching'
+    >('hd');
 
     if (stored === undefined) return <ChartSkeleton />;
     if (stored === null) return <EmptyState />;
@@ -114,7 +121,11 @@ export function ChartView() {
                 </p>
             ) : null}
 
-            <div role="tablist" aria-label="命盤種類" className="tab-pill w-fit max-w-full flex-wrap">
+            <div
+                role="tablist"
+                aria-label="命盤種類"
+                className="tab-pill w-fit max-w-full flex-wrap"
+            >
                 <TabButton selected={tab === 'hd'} onClick={() => setTab('hd')}>
                     人類圖
                 </TabButton>
@@ -132,6 +143,9 @@ export function ChartView() {
                 </TabButton>
                 <TabButton selected={tab === 'lifenum'} onClick={() => setTab('lifenum')}>
                     生命靈數
+                </TabButton>
+                <TabButton selected={tab === 'iching'} onClick={() => setTab('iching')}>
+                    易經卜卦
                 </TabButton>
             </div>
 
@@ -155,6 +169,8 @@ export function ChartView() {
                         time: stored.input.time,
                     }}
                 />
+            ) : tab === 'iching' ? (
+                <IchingTab />
             ) : tab === 'lifenum' ? (
                 <LifeNumberTab
                     date={stored.input.date}
@@ -341,7 +357,8 @@ function ChannelList({ chart }: { chart: ChartResult }) {
                             <div className="flex flex-wrap items-baseline gap-x-3">
                                 <span className="w-14 font-semibold tabular-nums">{c.id}</span>
                                 <span>
-                                    {CENTER_NAMES_ZH[c.centers[0]]} — {CENTER_NAMES_ZH[c.centers[1]]}
+                                    {CENTER_NAMES_ZH[c.centers[0]]} —{' '}
+                                    {CENTER_NAMES_ZH[c.centers[1]]}
                                 </span>
                             </div>
                             {CHANNEL_TRAIT[c.id] ? (
