@@ -1,3 +1,10 @@
+import {
+    append as appendText,
+    fit as fitText,
+    len,
+    sentencesOf,
+    Tracker,
+} from '@/lib/text/tracker';
 import type { MeaningItem } from '@/lib/ui/personMeaning';
 import { numerology, type ContextKey, type NumerologyEntry } from './kb/numerology81';
 import { relation, RELATION_TAG, type Relation } from './kb/wuxing';
@@ -13,6 +20,9 @@ import type { Grid, GridKey, NameAnalysis, NameChar, Wuxing, Zodiac } from './ty
 
 // 姓名學文案組裝的共用工具：字數上限、全域已使用追蹤器、句型挑選、標籤與卡片格式。
 // 個人盤（report.ts）與合盤（synastry.ts）都用這裡的函式，本身不含任何文案。
+// 追蹤器與字數工具在 src/lib/text/tracker.ts（與易經卜卦共用），這裡原樣轉出。
+
+export { len, sentencesOf, Tracker };
 
 /** 卡片各欄位的字數上限（spec §4B）：hook ≤ 15、解析與場景各 ≤ 150、建議 ≤ 40。 */
 export const NAME_LIMITS = { hook: 15, block: 150, advice: 40 } as const;
@@ -32,48 +42,12 @@ export const GRID_LABEL: Record<GridKey, string> = {
 
 export const POSITION_LABEL = { surname: '姓氏', given1: '名一', given2: '名二' } as const;
 
-export const len = (s: string) => [...s].length;
-
 /** 由姓名的字與筆畫得到固定的種子：同一個名字永遠挑到同一組句型。 */
 export function seedOf(a: NameAnalysis): number {
     let h = 7;
     for (const c of [...a.surname, ...a.given])
         h = (h * 31 + (c.char.codePointAt(0) ?? 0) + c.strokes * 17) % 1000003;
     return h;
-}
-
-export const sentencesOf = (text: string): string[] =>
-    text
-        .split(/(?<=[。！？]|[。！？][」』])(?![」』])/)
-        .map((s) => s.trim())
-        .filter(Boolean);
-
-/**
- * 全域已使用追蹤器（spec §4A）：usedRuleIds 記錄用過的數理變體、字根面向與片段，
- * sentences 記錄已寫進報告的句子，確保同一份報告沒有重複的句子。
- */
-export class Tracker {
-    readonly usedRuleIds = new Set<string>();
-    private readonly sentences = new Set<string>();
-
-    has(id: string): boolean {
-        return this.usedRuleIds.has(id);
-    }
-
-    /** 這個 ID 還沒用過就占用並回傳 true。 */
-    claim(id: string): boolean {
-        if (this.usedRuleIds.has(id)) return false;
-        this.usedRuleIds.add(id);
-        return true;
-    }
-
-    fresh(text: string): boolean {
-        return sentencesOf(text).every((s) => !this.sentences.has(s));
-    }
-
-    commit(text: string): void {
-        for (const s of sentencesOf(text)) this.sentences.add(s);
-    }
 }
 
 /** 從 seed 決定起點，依序輪過所有句型（同名同結果，不同名不同起點）。 */
@@ -87,24 +61,16 @@ export const fill = (frame: string, slots: Record<string, string>): string =>
     frame.replace(/\{(\w+)\}/g, (m, k: string) => slots[k] ?? m);
 
 /** 第一個不超過字數上限、且沒有重複句子的候選；都不符合時取最短的。 */
-export function fit(t: Tracker, candidates: string[], limit: number = NAME_LIMITS.block): string {
-    const ok = candidates.find((c) => len(c) <= limit && t.fresh(c));
-    const chosen = ok ?? [...candidates].sort((x, y) => len(x) - len(y))[0];
-    t.commit(chosen);
-    return chosen;
-}
+export const fit = (t: Tracker, candidates: string[], limit: number = NAME_LIMITS.block): string =>
+    fitText(t, candidates, limit);
 
 /** 在不超過上限、不重複的前提下，把補充句接在後面。 */
-export function append(
+export const append = (
     t: Tracker,
     base: string,
     extra: string | undefined,
     limit: number = NAME_LIMITS.block,
-): string {
-    if (!extra || len(base) + len(extra) > limit || !t.fresh(extra)) return base;
-    t.commit(extra);
-    return base + extra;
-}
+): string => appendText(t, base, extra, limit);
 
 export type Variant = 'trait' | ContextKey;
 

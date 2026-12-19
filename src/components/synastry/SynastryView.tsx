@@ -58,13 +58,14 @@ import type { ZiweiChart } from '@/lib/ziwei/types';
 import { AiPromptCard } from '../AiPromptCard';
 import { BodyGraph } from '../BodyGraph/BodyGraph';
 import { ChartMeaningCard } from '../ChartMeaningCard';
+import { LifeNumberPairTab } from '../lifenum/LifeNumberPairView';
 import { TabButton } from '../TabButton';
 
 // /charts/synastry — 雙人合盤. Both people's computed charts arrive through sessionStorage (never
 // the URL), written by the 雙人合盤 tab on /charts. Layout and tabs mirror the single result page
 // (ChartView); every analysis is pure client-side logic in src/lib/*/synastry.ts.
 
-type Tab = 'hd' | 'ziwei' | 'bazi' | 'astro' | 'name';
+type Tab = 'hd' | 'ziwei' | 'bazi' | 'astro' | 'name' | 'lifenum';
 
 const TABS: Array<[Tab, string]> = [
     ['hd', '人類圖'],
@@ -72,6 +73,7 @@ const TABS: Array<[Tab, string]> = [
     ['bazi', '八字'],
     ['astro', '星盤'],
     ['name', '姓名學'],
+    ['lifenum', '生命靈數'],
 ];
 
 // 姓名學 runs in the browser; its engine and the 康熙 dictionary are a separate chunk that is only
@@ -92,6 +94,15 @@ function nameSubject(p: SynastryPerson) {
         displayName: p.name,
         date: p.input.date,
         time: p.input.time,
+    };
+}
+
+// 生命靈數只用出生日期；星盤有算出來時，星座數改用實際的太陽星座。
+function lifeNumberSubject(p: SynastryPerson) {
+    return {
+        name: p.name,
+        date: p.input.date,
+        sunSign: p.astro?.bodies.find((x) => x.key === 'sun')?.sign ?? null,
     };
 }
 
@@ -169,6 +180,8 @@ export function SynastryView() {
                     <AstroTab a={a} b={b} />
                 ) : tab === 'name' ? (
                     <NamePairTab a={nameSubject(a)} b={nameSubject(b)} />
+                ) : tab === 'lifenum' ? (
+                    <LifeNumberPairTab a={lifeNumberSubject(a)} b={lifeNumberSubject(b)} />
                 ) : (
                     <HdTab a={a} b={b} />
                 )}
