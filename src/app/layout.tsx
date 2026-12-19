@@ -41,7 +41,9 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
             {...mantineHtmlProps}
             className={`h-full antialiased ${sans.variable} ${serif.variable}`}
         >
-            <body className="flex min-h-full flex-col font-sans">
+            {/* Browser extensions (e.g. ColorZilla's cz-shortcut-listen) add attributes to <body>
+                before React hydrates; only this element's own attributes are exempted. */}
+            <body className="flex min-h-full flex-col font-sans" suppressHydrationWarning>
                 <a
                     href="#main"
                     className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-surface focus:px-3 focus:py-2"

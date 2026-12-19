@@ -20,6 +20,7 @@ import { ActivationTable } from './ActivationTable';
 import { AiPromptCard } from './AiPromptCard';
 import { AstroView } from './astro/AstroView';
 import { HdMeaningCard } from './ChartMeaningCard';
+import { LifeNumberTab } from './lifenum/LifeNumberView';
 import { BaziView } from './bazi/BaziView';
 import { BodyGraph } from './BodyGraph/BodyGraph';
 import { ChartSummary } from './ChartSummary';
@@ -57,7 +58,9 @@ export function ChartView() {
     const stored = useMemo(() => (raw === undefined ? undefined : parseStoredChart(raw)), [raw]);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const [tab, setTab] = useState<'hd' | 'ziwei' | 'bazi' | 'astro' | 'name'>('hd');
+    const [tab, setTab] = useState<'hd' | 'ziwei' | 'bazi' | 'astro' | 'name' | 'lifenum'>(
+        'hd',
+    );
 
     if (stored === undefined) return <ChartSkeleton />;
     if (stored === null) return <EmptyState />;
@@ -127,6 +130,9 @@ export function ChartView() {
                 <TabButton selected={tab === 'name'} onClick={() => setTab('name')}>
                     姓名學
                 </TabButton>
+                <TabButton selected={tab === 'lifenum'} onClick={() => setTab('lifenum')}>
+                    生命靈數
+                </TabButton>
             </div>
 
             {tab === 'ziwei' ? (
@@ -148,6 +154,11 @@ export function ChartView() {
                         date: stored.input.date,
                         time: stored.input.time,
                     }}
+                />
+            ) : tab === 'lifenum' ? (
+                <LifeNumberTab
+                    date={stored.input.date}
+                    sunSign={stored.astro?.bodies.find((b) => b.key === 'sun')?.sign ?? null}
                 />
             ) : (
                 <div
