@@ -5,7 +5,7 @@ import { calendarOf } from '@/lib/iching/calendar';
 import { castByTime, tossHexagram, tossLine } from '@/lib/iching/cast';
 import { buildChart } from '@/lib/iching/chart';
 import { TRIGRAMS } from '@/lib/iching/data/trigrams';
-import { EFFECT_NAME, TAG_NAMES } from '@/lib/iching/kb';
+import { EFFECT_NAME } from '@/lib/iching/kb';
 import { buildIchingAiPrompt } from '@/lib/iching/prompt';
 import { ichingItems, METHOD_NAMES, POSITION_NAMES } from '@/lib/iching/report';
 import type { CastMethod, Hexagram, IchingChart, LineValue } from '@/lib/iching/types';
@@ -23,6 +23,7 @@ import {
 import { AiPromptCard } from '../AiPromptCard';
 import { ChartMeaningCard } from '../ChartMeaningCard';
 import { TabButton } from '../TabButton';
+import { TagPicker } from '../TagPicker';
 
 // 易經卜卦分頁：起卦／歷史占卜兩個檢視。排盤與解讀全在瀏覽器端（src/lib/iching），紀錄存在
 // localStorage。這個檔案由 ChartView 以 next/dynamic 載入（含 lunar-javascript 的曆法換算）。
@@ -105,38 +106,6 @@ function LineGlyph({ yang, moving }: { yang: boolean; moving: boolean }) {
 // ---------------------------------------------------------------------------
 // 起卦
 // ---------------------------------------------------------------------------
-
-function TagPicker({ tags, onChange }: { tags: string[]; onChange: (next: string[]) => void }) {
-    return (
-        <fieldset className="m-0 flex min-w-0 flex-col gap-1.5 border-0 p-0">
-            <legend className="mb-2 p-0 font-medium">
-                分類<span className="font-normal text-muted">（選填，可複選）</span>
-            </legend>
-            <div className="flex flex-wrap gap-1.5">
-                {TAG_NAMES.map((tag) => {
-                    const on = tags.includes(tag);
-                    return (
-                        <button
-                            key={tag}
-                            type="button"
-                            aria-pressed={on}
-                            onClick={() =>
-                                onChange(on ? tags.filter((t) => t !== tag) : [...tags, tag])
-                            }
-                            className={`cursor-pointer rounded-full border px-3 py-1 text-sm ${
-                                on
-                                    ? 'border-accent bg-surface-2 text-accent'
-                                    : 'border-border bg-surface hover:border-accent'
-                            }`}
-                        >
-                            {tag}
-                        </button>
-                    );
-                })}
-            </div>
-        </fieldset>
-    );
-}
 
 function CoinRows({ draft, onChange }: { draft: Draft; onChange: (next: Draft) => void }) {
     const set = (index: number, value: LineValue) =>

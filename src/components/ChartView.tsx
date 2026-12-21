@@ -56,6 +56,16 @@ const IchingTab = dynamic(() => import('./iching/IchingView').then((m) => m.Ichi
     ),
 });
 
+// 塔羅占卜同樣在瀏覽器端計算；78 張牌的牌義放在獨立的 chunk，打開分頁才下載。
+const TarotTab = dynamic(() => import('./tarot/TarotView').then((m) => m.TarotTab), {
+    ssr: false,
+    loading: () => (
+        <p className="rounded-md border border-border bg-surface px-4 py-6 text-muted">
+            正在載入塔羅占卜…
+        </p>
+    ),
+});
+
 export function ChartView() {
     const raw = useSyncExternalStore<string | null | undefined>(
         subscribeStoredChart,
@@ -66,7 +76,7 @@ export function ChartView() {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [tab, setTab] = useState<
-        'hd' | 'ziwei' | 'bazi' | 'astro' | 'name' | 'lifenum' | 'iching'
+        'hd' | 'ziwei' | 'bazi' | 'astro' | 'name' | 'lifenum' | 'iching' | 'tarot'
     >('hd');
 
     if (stored === undefined) return <ChartSkeleton />;
@@ -147,6 +157,9 @@ export function ChartView() {
                 <TabButton selected={tab === 'iching'} onClick={() => setTab('iching')}>
                     易經卜卦
                 </TabButton>
+                <TabButton selected={tab === 'tarot'} onClick={() => setTab('tarot')}>
+                    塔羅占卜
+                </TabButton>
             </div>
 
             {tab === 'ziwei' ? (
@@ -171,6 +184,8 @@ export function ChartView() {
                 />
             ) : tab === 'iching' ? (
                 <IchingTab />
+            ) : tab === 'tarot' ? (
+                <TarotTab />
             ) : tab === 'lifenum' ? (
                 <LifeNumberTab
                     date={stored.input.date}
