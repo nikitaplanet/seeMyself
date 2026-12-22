@@ -7,6 +7,7 @@ import { CENTER_NAMES_ZH } from '@/lib/hd/constants';
 import { CHANNEL_TRAIT } from '@/lib/hd/meaningReference';
 import { buildHdAiPrompt } from '@/lib/hd/prompt';
 import type { BirthInput, ChartResult, NodeMode } from '@/lib/hd/types';
+import { buildAllAiPrompt } from '@/lib/ui/allPrompt';
 import {
     parseStoredChart,
     postAstro,
@@ -76,7 +77,7 @@ export function ChartView() {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [tab, setTab] = useState<
-        'hd' | 'ziwei' | 'bazi' | 'astro' | 'name' | 'lifenum' | 'iching' | 'tarot'
+        'hd' | 'ziwei' | 'bazi' | 'astro' | 'name' | 'lifenum' | 'iching' | 'tarot' | 'all'
     >('hd');
 
     if (stored === undefined) return <ChartSkeleton />;
@@ -160,6 +161,9 @@ export function ChartView() {
                 <TabButton selected={tab === 'tarot'} onClick={() => setTab('tarot')}>
                     塔羅占卜
                 </TabButton>
+                <TabButton selected={tab === 'all'} onClick={() => setTab('all')}>
+                    全部提示詞
+                </TabButton>
             </div>
 
             {tab === 'ziwei' ? (
@@ -186,6 +190,8 @@ export function ChartView() {
                 <IchingTab />
             ) : tab === 'tarot' ? (
                 <TarotTab />
+            ) : tab === 'all' ? (
+                <AllPromptTab stored={stored} />
             ) : tab === 'lifenum' ? (
                 <LifeNumberTab
                     date={stored.input.date}
@@ -305,6 +311,63 @@ function AstroTab({ stored }: { stored: NonNullable<ReturnType<typeof parseStore
             chart={stored.astro}
             timeUnknown={stored.timeUnknown}
             error={stored.astroError}
+        />
+    );
+}
+
+// 全部提示詞：人類圖、紫微斗數、八字、星盤、生命靈數合成一份。八字與星盤可能還沒排過，先補齊再顯示。
+function AllPromptTab({ stored }: { stored: NonNullable<ReturnType<typeof parseStoredChart>> }) {
+    const [thisYear] = useState(() => new Date().getFullYear());
+    const baziPending = !stored.bazi && !stored.baziError && Boolean(stored.input.gender);
+    const astroPending = !stored.astro && !stored.astroError;
+    // One fetch at a time: each save spreads `stored`, so two in flight would overwrite each other.
+    useEffect(() => {
+        if (!baziPending && !astroPending) return;
+        let cancelled = false;
+        if (baziPending) {
+            void postBazi(stored.input, stored.timeUnknown).then((res) => {
+                if (cancelled) return;
+                if (res.ok) saveStoredChart({ ...stored, bazi: res.chart, baziError: null });
+                else
+                    saveStoredChart({
+                        ...stored,
+                        bazi: null,
+                        baziError: res.error.message,
+                    });
+            });
+        } else {
+            void postAstro(stored.input, stored.timeUnknown).then((res) => {
+                if (cancelled) return;
+                if (res.ok) saveStoredChart({ ...stored, astro: res.chart, astroError: null });
+                else
+                    saveStoredChart({
+                        ...stored,
+                        astro: null,
+                        astroError: res.error.message,
+                    });
+            });
+        }
+        return () => {
+            cancelled = true;
+        };
+    }, [stored, baziPending, astroPending]);
+    const all = useMemo(() => buildAllAiPrompt(stored, thisYear), [stored, thisYear]);
+    if (baziPending || astroPending) {
+        return (
+            <p className="rounded-md border border-border bg-surface px-4 py-6 text-muted">
+                正在準備全部提示詞…
+            </p>
+        );
+    }
+    const description =
+        `一次複製${all.included.join('、')}的提示詞，可貼到 ChatGPT、Claude 等。內容含出生資料。` +
+        (all.missing.length ? `未包含：${all.missing.join('、')}（缺少性別或排盤失敗）。` : '');
+    return (
+        <AiPromptCard
+            heading="全部提示詞"
+            description={description}
+            text={all.text}
+            dataText={all.dataText}
         />
     );
 }
